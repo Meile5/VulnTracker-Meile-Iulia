@@ -49,7 +49,7 @@ export class RolesPanelComponent {
   protected save(): void {
     this.api.setUserRoles(this.userId, [...this.chosen()]).subscribe({
       next: () => {
-        this.msg.set('saved, it applies the next time this user logs in');
+        this.msg.set('User role saved');
         this.loadUsers();
       },
       error: (e: HttpErrorResponse) =>

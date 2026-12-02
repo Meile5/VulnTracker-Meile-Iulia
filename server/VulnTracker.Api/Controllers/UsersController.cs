@@ -8,7 +8,7 @@ namespace VulnTracker.Api.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize]
-public class UsersController(IKeycloakAdminClient kc) : ControllerBase
+public class UsersController(IKeycloakAdminClient kc, ISecurityStampStore stamps) : ControllerBase
 {
     public record UserResponse(Guid Id, string Username, string? Email, string DisplayName, IReadOnlyList<string> Roles);
     public record SetRolesRequest(string[] Roles);
@@ -33,6 +33,9 @@ public class UsersController(IKeycloakAdminClient kc) : ControllerBase
         if (!await kc.UserExistsAsync(id, ct)) return NotFound();
 
         await kc.SetRolesAsync(id, req.Roles, ct);
+        await stamps.IncrementAsync(id.ToString(), ct);  
+        await kc.LogoutUserAsync(id, ct);  
         return NoContent();
     }
 }
+
