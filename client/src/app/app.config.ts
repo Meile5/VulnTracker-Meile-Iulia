@@ -1,5 +1,6 @@
 ﻿import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { unauthorizedInterceptor } from './core/interceptors/unauthorized.interceptor';
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
@@ -10,7 +11,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(), // AuthStore needs HttpClient
+    provideHttpClient(withInterceptors([unauthorizedInterceptor])), // AuthStore needs HttpClient
     // asks the API who is logged in before any page shows, so the guard knows the answer
     provideAppInitializer(() => inject(AuthStore).loadUser()),
     providePrimeNG({
@@ -21,3 +22,4 @@ export const appConfig: ApplicationConfig = {
     })
   ],
 };
+

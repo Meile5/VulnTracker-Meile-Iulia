@@ -167,6 +167,19 @@ namespace VulnTracker.Infrastructure.Database.Migrations
 
                     b.ToTable("SlaPolicies");
                 });
+
+            modelBuilder.Entity("VulnTracker.Domain.Entities.UserSecurityStamp", b =>
+                {
+                    b.Property<string>("KeycloakSubject")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoleVersion")
+                        .HasColumnType("integer");
+
+                    b.HasKey("KeycloakSubject");
+
+                    b.ToTable("UserSecurityStamps");
+                });
 #pragma warning restore 612, 618
         }
     }

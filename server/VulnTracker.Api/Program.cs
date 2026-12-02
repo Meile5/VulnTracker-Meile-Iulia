@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
@@ -64,6 +65,29 @@ builder.Services
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         };
+
+        // On every request reject the session if the user's role version changed
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var sub = ctx.Principal?.FindFirst("sub")?.Value;
+            var claim = ctx.Principal?.FindFirst("role_version")?.Value;
+
+            if (sub is null || !int.TryParse(claim, out var sessionVersion))
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            var stamps = ctx.HttpContext.RequestServices.GetRequiredService<ISecurityStampStore>();
+            var current = await stamps.GetVersionAsync(sub, ctx.HttpContext.RequestAborted);
+
+            if (current != sessionVersion)
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     })
     .AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
     {
@@ -113,33 +137,38 @@ builder.Services
 
         // Keycloak puts realm roles in the access token under realm_access.roles.
         // Copy them to "role" claims so [Authorize(Roles/Policy)] works.
-        // (If you add a realm-role mapper with claim name "role", this is skipped.)
-        options.Events.OnTokenValidated = ctx =>
+        // (If you add a realm-role mapper with claim name "role", this part is skipped.)
+        // Then stamp the user's current role version into the session.
+        options.Events.OnTokenValidated = async ctx =>
         {
             if (ctx.Principal?.Identity is not ClaimsIdentity identity)
-                return Task.CompletedTask;
-
-            if (identity.HasClaim(c => c.Type == "role"))
-                return Task.CompletedTask;
+                return;
 
             var accessToken = ctx.TokenEndpointResponse?.AccessToken;
-            if (string.IsNullOrEmpty(accessToken))
-                return Task.CompletedTask;
-
-            var jwt = new JsonWebToken(accessToken);
-            if (jwt.TryGetPayloadValue<JsonElement>("realm_access", out var realmAccess) &&
-                realmAccess.ValueKind == JsonValueKind.Object &&
-                realmAccess.TryGetProperty("roles", out var roles) &&
-                roles.ValueKind == JsonValueKind.Array)
+            if (!identity.HasClaim(c => c.Type == "role") && !string.IsNullOrEmpty(accessToken))
             {
-                foreach (var role in roles.EnumerateArray())
+                var jwt = new JsonWebToken(accessToken);
+                if (jwt.TryGetPayloadValue<JsonElement>("realm_access", out var realmAccess) &&
+                    realmAccess.ValueKind == JsonValueKind.Object &&
+                    realmAccess.TryGetProperty("roles", out var roles) &&
+                    roles.ValueKind == JsonValueKind.Array)
                 {
-                    var value = role.GetString();
-                    if (!string.IsNullOrEmpty(value))
-                        identity.AddClaim(new Claim("role", value));
+                    foreach (var role in roles.EnumerateArray())
+                    {
+                        var value = role.GetString();
+                        if (!string.IsNullOrEmpty(value))
+                            identity.AddClaim(new Claim("role", value));
+                    }
                 }
             }
-            return Task.CompletedTask;
+
+            var sub = identity.FindFirst("sub")?.Value;
+            if (sub is not null)
+            {
+                var stamps = ctx.HttpContext.RequestServices.GetRequiredService<ISecurityStampStore>();
+                var version = await stamps.GetVersionAsync(sub, ctx.HttpContext.RequestAborted);
+                identity.AddClaim(new Claim("role_version", version.ToString()));
+            }
         };
     });
 
@@ -174,7 +203,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
     if (app.Environment.IsDevelopment())
-        await DemoDataSeeder.SeedAsync(db); 
+        await DemoDataSeeder.SeedAsync(db);
 }
 
 if (app.Environment.IsDevelopment())

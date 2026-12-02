@@ -113,4 +113,11 @@ public sealed class KeycloakAdminClient(HttpClient http, IConfiguration cfg) : I
         if (remove.Count > 0)
             (await SendAsync(HttpMethod.Delete, $"{Admin}/users/{userId}/role-mappings/realm", remove, ct)).EnsureSuccessStatusCode();
     }
+
+    public async Task LogoutUserAsync(Guid userId, CancellationToken ct)
+    {
+        var res = await SendAsync(HttpMethod.Post, $"{Admin}/users/{userId}/logout", null, ct);
+        res.EnsureSuccessStatusCode();
+    }
 }
+

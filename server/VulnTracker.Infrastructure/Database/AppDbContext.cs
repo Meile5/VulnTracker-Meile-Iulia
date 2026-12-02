@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using VulnTracker.Domain.Entities;
 using VulnTracker.Infrastructure.Security;
@@ -12,10 +12,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, FieldEncryptor
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<SlaPolicy> SlaPolicies => Set<SlaPolicy>();
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
+    public DbSet<UserSecurityStamp> UserSecurityStamps => Set<UserSecurityStamp>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        b.Entity<UserSecurityStamp>().HasKey(s => s.KeycloakSubject);
 
         // AES-GCM on the sensitive text fields, title and asset stay readable for the list filters
         var description = new ValueConverter<string, string>(
