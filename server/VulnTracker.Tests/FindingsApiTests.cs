@@ -3,13 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using VulnTracker.Api.Authorization;
 using VulnTracker.Application.DTOs;
 using VulnTracker.Domain.Enums;
-using VulnTracker.Infrastructure.Database;
 using Xunit;
 
 namespace VulnTracker.Tests;
@@ -25,18 +21,8 @@ public class FindingsApiTests : IClassFixture<WebApplicationFactory<Program>>
 
     public FindingsApiTests(WebApplicationFactory<Program> factory)
     {
-        var customFactory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureServices(services =>
-            {
-                services.RemoveAll<DbContextOptions<AppDbContext>>();
-                services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-
-                services.AddDbContext<AppDbContext>(options =>
-                    options.UseInMemoryDatabase("TestDb"));
-            });
-        });
-        _client = customFactory.CreateClient();
+        var customFactory = factory.WithTestServices();
+        _client = customFactory.CreateAuthenticatedClient(Roles.PM);
     }
 
 
