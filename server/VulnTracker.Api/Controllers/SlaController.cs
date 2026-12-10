@@ -22,7 +22,9 @@ public class SlaController(SlaService service) : ControllerBase
     [Authorize(Policy = Policies.CanSetSla)]
     public async Task<IActionResult> Set(SetSlaRequest request, CancellationToken ct)
     {
-        if (!Enum.TryParse<Severity>(request.Severity, true, out var severity) || request.Days is < 1 or > 365)
+        if (!Enum.TryParse<Severity>(request.Severity, true, out var severity)
+            || !Enum.IsDefined(severity)
+            || request.Days is < 1 or > 365)
             return BadRequest("severity must be Low, Medium, High or Critical, days must be 1 to 365");
 
         await service.SetAsync(severity, request.Days, User.Identity?.Name ?? "unknown", ct);
