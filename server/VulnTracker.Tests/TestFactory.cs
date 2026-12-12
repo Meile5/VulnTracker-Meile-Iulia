@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using VulnTracker.Infrastructure.Database;
@@ -14,21 +16,32 @@ public static class TestFactory
     // fake "Test" auth scheme, so every test class can build on the same setup.
     public static WebApplicationFactory<Program> WithTestServices(this WebApplicationFactory<Program> factory)
     {
-        // Generated once per factory, not inside the lambda below: DbContextOptions
-        // is resolved per request scope, so a Guid.NewGuid() inside the lambda would
-        // hand every single request a brand new, empty database.
         var dbName = Guid.NewGuid().ToString();
 
         return factory.WithWebHostBuilder(builder =>
         {
+            // FieldEncryptor fails closed when no key is configured, Throwaway test key:
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Crypto:CurrentKeyId"] = "test",
+                    ["Crypto:Keys:test"] = Convert.ToBase64String(new byte[32])
+                }));
+
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.AddDbContext<AppDbContext>(options =>
                     options.UseInMemoryDatabase(dbName));
-
-                services.AddAuthentication(TestAuthHandler.SchemeName)
+                
+                services.AddAuthentication(options =>
+                    {
+                        options.DefaultScheme = TestAuthHandler.SchemeName;
+                        options.DefaultAuthenticateScheme = TestAuthHandler.SchemeName;
+                        options.DefaultChallengeScheme = TestAuthHandler.SchemeName;
+                        options.DefaultForbidScheme = TestAuthHandler.SchemeName;
+                    })
                     .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
             });
         });

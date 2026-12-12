@@ -9,8 +9,7 @@ namespace VulnTracker.Tests;
 
 // Fake login for tests. A test sends an "X-Test-Role" header (and optionally
 // "X-Test-Sub" for the user id) instead of actually logging in through Keycloak.
-// With no header, it behaves like an anonymous request and returns a plain 401
-// on challenge, instead of the real app trying to reach Keycloak and crashing.
+
 public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     public const string SchemeName = "Test";
@@ -30,7 +29,6 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
             claims.Add(new Claim("sub", sub.ToString()));
 
         // roleType "role" matches Program.cs's TokenValidationParameters.RoleClaimType,
-        // so User.IsInRole(...) behaves the same as it does against a real login.
         var identity = new ClaimsIdentity(claims, SchemeName, ClaimTypes.Name, "role");
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
         return Task.FromResult(AuthenticateResult.Success(ticket));
