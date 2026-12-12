@@ -1,6 +1,7 @@
 ﻿namespace VulnTracker.Application.Interfaces;
 
-public record KeycloakUser(Guid Id, string Username, string? Email,
+// no email on purpose, nothing uses it
+public record KeycloakUser(Guid Id, string Username,
     string? FirstName, string? LastName, IReadOnlyList<string> Roles);
 
 public interface IKeycloakAdminClient

@@ -77,7 +77,7 @@ public sealed class KeycloakAdminClient(HttpClient http, IConfiguration cfg) : I
             {
                 var id = u.GetProperty("id").GetString()!;
                 string? S(string n) => u.TryGetProperty(n, out var v) ? v.GetString() : null;
-                return new KeycloakUser(Guid.Parse(id), S("username")!, S("email"), S("firstName"), S("lastName"),
+                return new KeycloakUser(Guid.Parse(id), S("username")!, S("firstName"), S("lastName"),
                     AppRoles.Where(r => byRole[r].Contains(id)).ToList());
             })
             .OrderBy(u => u.Username)

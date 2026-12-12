@@ -2,7 +2,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { FindingsService } from '../../core/services/findings.service';
-import { AppUser, ROLES } from '../../core/models/finding.models';
+import { UserRoles, ROLES } from '../../core/models/finding.models';
 
 @Component({
   selector: 'app-roles-panel',
@@ -13,7 +13,7 @@ import { AppUser, ROLES } from '../../core/models/finding.models';
 export class RolesPanelComponent {
   private readonly api = inject(FindingsService);
   protected readonly roles = ROLES;
-  protected readonly users = signal<AppUser[]>([]);
+  protected readonly users = signal<UserRoles[]>([]);
   protected readonly chosen = signal<Set<string>>(new Set());
   protected readonly msg = signal<string | null>(null);
   protected userId = '';
@@ -23,7 +23,7 @@ export class RolesPanelComponent {
   }
 
   private loadUsers(): void {
-    this.api.users().subscribe({
+    this.api.usersWithRoles().subscribe({
       next: (u) => this.users.set(u),
       error: () => this.msg.set('could not load users'),
     });

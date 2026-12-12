@@ -1,7 +1,7 @@
 import { environment } from '../../../environments/environment';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { AppUser, Finding, Summary } from '../models/finding.models';
+import { Assignee, Finding, Summary, UserRoles } from '../models/finding.models';
 
 const API = environment.apiUrl;
 const withCookie = { withCredentials: true }; // sends the login cookie
@@ -25,8 +25,11 @@ export class FindingsService {
   assign(id: string, assigneeId: string, dueDate: string | null) {
     return this.http.post<Finding>(`${API}/api/findings/${id}/assign`, { assigneeId, dueDate }, withCookie);
   }
-  users() {
-    return this.http.get<AppUser[]>(`${API}/api/users`, withCookie);
+  assignees() {
+    return this.http.get<Assignee[]>(`${API}/api/users`, withCookie);
+  }
+  usersWithRoles() {
+    return this.http.get<UserRoles[]>(`${API}/api/users/roles`, withCookie);
   }
   summary() {
     return this.http.get<Summary>(`${API}/api/reports/summary`, withCookie);

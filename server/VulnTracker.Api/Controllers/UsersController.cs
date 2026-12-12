@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VulnTracker.Api.Authorization;
+using VulnTracker.Api.Contracts;
 using VulnTracker.Application.Interfaces;
 
 namespace VulnTracker.Api.Controllers;
@@ -10,17 +11,24 @@ namespace VulnTracker.Api.Controllers;
 [Authorize]
 public class UsersController(IKeycloakAdminClient kc, ISecurityStampStore stamps) : ControllerBase
 {
-    public record UserResponse(Guid Id, string Username, string? Email, string DisplayName, IReadOnlyList<string> Roles);
     public record SetRolesRequest(string[] Roles);
 
-    // assignee picker (analyst + pm) and roles panel (pm)
+    private static string DisplayNameOf(KeycloakUser u) =>
+        string.Join(' ', new[] { u.FirstName, u.LastName }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } n
+            ? n
+            : u.Username;
+
+    // assignee picker (analyst + pm)
     [HttpGet]
     [Authorize(Policy = Policies.CanAssignFinding)]
-    public async Task<ActionResult<IReadOnlyList<UserResponse>>> List(CancellationToken ct) =>
-        Ok((await kc.ListUsersAsync(ct)).Select(u => new UserResponse(
-            u.Id, u.Username, u.Email,
-            string.Join(' ', new[] { u.FirstName, u.LastName }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } n ? n : u.Username,
-            u.Roles)));
+    public async Task<ActionResult<IReadOnlyList<AssigneeResponse>>> List(CancellationToken ct) =>
+        Ok((await kc.ListUsersAsync(ct)).Select(u => new AssigneeResponse(u.Id, DisplayNameOf(u), u.Roles)));
+
+    // roles panel (pm)
+    [HttpGet("roles")]
+    [Authorize(Policy = Policies.CanManageUsers)]
+    public async Task<ActionResult<IReadOnlyList<UserRolesResponse>>> ListWithRoles(CancellationToken ct) =>
+        Ok((await kc.ListUsersAsync(ct)).Select(u => new UserRolesResponse(u.Id, u.Username, DisplayNameOf(u), u.Roles)));
 
     [HttpPut("{id:guid}/roles")]
     [Authorize(Policy = Policies.CanManageUsers)]
