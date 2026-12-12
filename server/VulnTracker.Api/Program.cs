@@ -117,6 +117,8 @@ builder.Services
         options.MapInboundClaims = false;
         options.TokenValidationParameters.NameClaimType = "preferred_username";
         options.TokenValidationParameters.RoleClaimType = "role";
+        options.TokenValidationParameters.ValidateIssuer = true;
+        options.TokenValidationParameters.ValidIssuer = kc["Authority"];
 
         // OIDC cookies default to SameSite=None, which browsers reject over plain http
         options.CorrelationCookie.SameSite = SameSiteMode.Lax;
