@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using VulnTracker.Application.Interfaces;
@@ -16,6 +16,7 @@ public static class DependencyInjection
             o.UseNpgsql(config.GetConnectionString("Default")));
         services.AddScoped<IFindingRepository, FindingRepository>();
         services.AddSingleton<FieldEncryptor>();
+        services.AddScoped<ISecurityStampStore, SecurityStampStore>();
         return services;
     }
 }
