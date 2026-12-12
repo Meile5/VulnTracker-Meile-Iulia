@@ -26,10 +26,15 @@ export interface Summary {
   byStatus: Record<string, number>;
 }
 
-export interface AppUser {
+export interface Assignee {
+  id: string;
+  displayName: string;
+  roles: string[];
+}
+
+export interface UserRoles {
   id: string;
   username: string;
-  email?: string | null;
   displayName: string;
   roles: string[];
 }
