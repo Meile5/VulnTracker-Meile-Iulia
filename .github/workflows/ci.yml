@@ -23,6 +23,9 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           minimum-severity: high
           fail-on-dependency-scan: true
+
+          fail-on-sast-scan: false
+          
           fail-on-sast-scan: false # hard SAST gate needs a paid Aikido plan; CodeQL below covers SAST instead
 
   codeql:
@@ -36,6 +39,9 @@ jobs:
         language: [ 'csharp', 'javascript-typescript' ]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
         with:
           persist-credentials: false
 
