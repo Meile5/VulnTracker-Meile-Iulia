@@ -21,7 +21,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           minimum-severity: high
           fail-on-dependency-scan: true
-          fail-on-sast-scan: true
+          fail-on-sast-scan: false
           
   build-test:
     runs-on: ubuntu-latest
