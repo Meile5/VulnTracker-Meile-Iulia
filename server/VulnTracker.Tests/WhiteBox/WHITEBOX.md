@@ -102,7 +102,7 @@ Node 7-9: `Developer && userId not null && assignee == userId`
 | F | F | T | false | P4 |
 | F | F | F | false | P4 |
 
-Because `||` and `&&` short-circuit, 4 + 8 = 12 truth table rows collapse to 3 + 4 = 7 distinct evaluation paths, which is also the cyclomatic complexity.
+Because `||` and `&&` short-circuit, 4 + 8 = 12 truth table rows collapse to 6 distinct evaluation paths (P2-P7 - P4 covers the "neither" row of both tables at once, so it is not 3 + 4 separately), plus P1 for the operation guard above, giving 7 tests - matching the cyclomatic complexity.
 
 ### What the code adds over the role table
 
